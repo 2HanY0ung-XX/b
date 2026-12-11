@@ -1,7 +1,9 @@
+
 {
-  "name": "possibility-craft",
+  "name": "city-pickaxe-multiplayer",
   "version": "1.0.0",
   "private": true,
+  "description": "도시 곡괭이 3D 멀티플레이 게임 서버",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
