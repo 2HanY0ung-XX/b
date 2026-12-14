@@ -1,463 +1,581 @@
 
+'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { WebSocketServer } = require('ws');
+const { WebSocketServer, WebSocket } = require('ws');
 
-const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'rooms.json');
-const NAME = /^[a-z][a-z0-9-]{1,15}$/;
+const PORT = Number(process.env.PORT) || 3000;
+const ROOT = __dirname;
+const INDEX_FILE = path.join(ROOT, 'index.html');
+const DATA_FILE = path.join(ROOT, 'rooms.json');
+const NAME_RE = /^[a-z][a-z0-9-]{1,15}$/;
+const rooms = new Map();
+const clients = new Map();
+const MAX_PLAYERS = 30;
 
-const hash = value =>
-  crypto.createHash('sha256')
-    .update(String(value))
-    .digest('hex');
-
-let rooms = {};
-const live = {};
-let dirty = false;
-
-try {
-  rooms = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-} catch {
-  rooms = {};
+function clean(value, max) {
+  return String(value == null ? '' : value)
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim().slice(0, max);
 }
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url === '/health') {
-    res.writeHead(200, {
-      'Content-Type': 'text/plain; charset=utf-8'
-    });
-    return res.end('도시 곡괭이 멀티플레이 서버 실행 중');
-  }
-
-  res.writeHead(404);
-  res.end('Not Found');
-});
-
-const wss = new WebSocketServer({
-  server,
-  maxPayload: 4096
-});
-
 function send(ws, data) {
-  if (ws.readyState === 1) {
+  if (ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify(data));
   }
 }
 
 function broadcast(room, data, except = null) {
-  for (const player of room.players.values()) {
-    if (player.ws !== except) {
-      send(player.ws, data);
-    }
+  for (const ws of room.players.values()) {
+    if (ws !== except) send(ws, data);
   }
 }
 
-function safeNumber(value) {
-  return typeof value === 'number' && Number.isFinite(value)
-    ? Math.round(value * 100) / 100
-    : null;
+function saveRooms() {
+  try {
+    const data = {};
+    for (const [name, room] of rooms) {
+      data[name] = {
+        key: room.key,
+        edits: room.edits
+      };
+    }
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data), 'utf8');
+  } catch (err) {
+    console.error('[저장 오류]', err.message);
+  }
 }
 
-wss.on('connection', ws => {
-  ws.id = crypto.randomBytes(4).toString('hex');
-  ws.room = null;
-  ws.alive = true;
-  ws.msgCount = 0;
-  ws.lastChatAt = 0;
+function loadRooms() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return;
 
-  ws.on('pong', () => {
-    ws.alive = true;
+    const data = JSON.parse(
+      fs.readFileSync(DATA_FILE, 'utf8')
+    );
+
+    for (const [name, saved] of Object.entries(data)) {
+      if (!NAME_RE.test(name) || !saved || typeof saved !== 'object') {
+        continue;
+      }
+
+      rooms.set(name, {
+        name,
+        key: typeof saved.key === 'string' ? saved.key : '',
+        edits: saved.edits && typeof saved.edits === 'object'
+          ? saved.edits : {},
+        players: new Map()
+      });
+    }
+  } catch (err) {
+    console.error('[저장 데이터 읽기 실패]', err.message);
+  }
+}
+
+function playerList(room, except) {
+  const result = [];
+
+  for (const [id, ws] of room.players) {
+    if (ws === except) continue;
+
+    result.push({
+      id,
+      n: ws.playerName,
+      x: ws.x || 0,
+      y: ws.y || 0,
+      z: ws.z || 0,
+      yaw: ws.yaw || 0,
+      m: ws.money || 0
+    });
+  }
+
+  return result;
+}
+
+function removeClient(ws) {
+  const info = clients.get(ws);
+  if (!info) return;
+
+  clients.delete(ws);
+  info.room.players.delete(info.id);
+
+  broadcast(info.room, {
+    t: 'leave',
+    id: info.id
   });
 
-  const rateInterval = setInterval(() => {
-    ws.msgCount = 0;
-  }, 1000);
+  saveRooms();
+}
+
+function serve(req, res) {
+  const url = new URL(
+    req.url,
+    'http://' + (req.headers.host || 'localhost')
+  );
+
+  if (url.pathname === '/health' || url.pathname === '/healthz') {
+    res.writeHead(200, {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store'
+    });
+
+    return res.end(JSON.stringify({
+      ok: true,
+      service: '도시 곡괭이 멀티플레이 서버',
+      rooms: rooms.size,
+      players: clients.size
+    }));
+  }
+
+  let pathname;
+
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    res.writeHead(400);
+    return res.end('잘못된 주소입니다.');
+  }
+
+  if (pathname === '/') pathname = '/index.html';
+
+  const file = path.resolve(ROOT, '.' + pathname);
+
+  if (!file.startsWith(ROOT + path.sep) && file !== INDEX_FILE) {
+    res.writeHead(403);
+    return res.end('Forbidden');
+  }
+
+  fs.readFile(file, (err, data) => {
+    if (err) {
+      res.writeHead(
+        pathname === '/index.html' ? 500 : 404,
+        { 'content-type': 'text/plain; charset=utf-8' }
+      );
+
+      return res.end(
+        pathname === '/index.html'
+          ? 'index.html 파일을 server.js와 같은 폴더에 넣어주세요.'
+          : '파일을 찾을 수 없습니다.'
+      );
+    }
+
+    const ext = path.extname(file).toLowerCase();
+
+    const types = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json; charset=utf-8',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.svg': 'image/svg+xml',
+      '.ico': 'image/x-icon',
+      '.mp3': 'audio/mpeg',
+      '.wav': 'audio/wav',
+      '.ogg': 'audio/ogg',
+      '.webp': 'image/webp'
+    };
+
+    res.writeHead(200, {
+      'content-type': types[ext] || 'application/octet-stream',
+      'cache-control': ext === '.html'
+        ? 'no-cache'
+        : 'public, max-age=3600'
+    });
+
+    res.end(data);
+  });
+}
+
+loadRooms();
+
+const server = http.createServer(serve);
+
+const wss = new WebSocketServer({
+  server,
+  maxPayload: 16 * 1024
+});
+
+wss.on('connection', ws => {
+  ws.isAlive = true;
+  ws.lastChat = 0;
+
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
 
   ws.on('message', raw => {
-    if (++ws.msgCount > 60) return;
-
     let m;
 
     try {
-      m = JSON.parse(raw);
+      m = JSON.parse(raw.toString());
     } catch {
+      return send(ws, {
+        t: 'err',
+        m: '잘못된 데이터입니다.'
+      });
+    }
+
+    if (!m || typeof m !== 'object' || Array.isArray(m)) {
       return;
     }
 
-    if (!m || typeof m !== 'object') return;
+    const info = clients.get(ws);
 
-    // 서버 생성 및 입장
-    if (!ws.room) {
-      if (m.t !== 'create' && m.t !== 'join') return;
-
-      const name = String(m.name || '');
-
-      if (!NAME.test(name)) {
+    // 서버 만들기 / 입장
+    if (!info) {
+      if (m.t !== 'create' && m.t !== 'join') {
         return send(ws, {
           t: 'err',
-          m: '서버 이름이 올바르지 않습니다.'
+          m: '먼저 서버를 만들거나 입장해 주세요.'
         });
       }
 
+      const name = clean(m.name, 16).toLowerCase();
+      const nick = clean(m.nick, 12) || 'Player';
+
+      if (!NAME_RE.test(name)) {
+        return send(ws, {
+          t: 'err',
+          m: '서버 이름은 영문 소문자로 시작하는 2~16자여야 합니다.'
+        });
+      }
+
+      let room = rooms.get(name);
+      let admin = false;
+
       if (m.t === 'create') {
-        if (rooms[name]) {
+        if (room && room.players.size > 0) {
           return send(ws, {
             t: 'err',
-            m: '이미 존재하는 서버입니다.'
+            m: '이미 사용 중인 서버 이름입니다.'
           });
         }
 
-        rooms[name] = {
-          edits: {},
-          created: Date.now(),
-          kh: m.key
-            ? hash(String(m.key).slice(0, 64))
-            : ''
-        };
+        const key = clean(m.key, 128) ||
+          crypto.randomBytes(16).toString('hex');
 
-        dirty = true;
-      } else if (!rooms[name]) {
+        if (!room) {
+          room = {
+            name,
+            key,
+            edits: {},
+            players: new Map()
+          };
+
+          rooms.set(name, room);
+        } else {
+          room.key = key;
+        }
+
+        admin = true;
+      } else {
+        if (!room) {
+          return send(ws, {
+            t: 'err',
+            m: '해당 서버가 없어요. 서버 이름을 확인하거나 새 서버를 만들어 주세요.'
+          });
+        }
+
+        admin = !!(
+          room.key &&
+          clean(m.key, 128) === room.key
+        );
+      }
+
+      if (room.players.size >= MAX_PLAYERS) {
         return send(ws, {
           t: 'err',
-          m: '서버를 찾을 수 없습니다.'
+          m: '서버 인원이 가득 찼어요.'
         });
       }
 
-      ws.admin =
-        m.t === 'create' ||
-        (
-          !!m.key &&
-          !!rooms[name].kh &&
-          hash(String(m.key).slice(0, 64)) === rooms[name].kh
-        );
+      const id = crypto.randomBytes(8).toString('hex');
 
-      const room = live[name] || (live[name] = {
-        name,
-        players: new Map()
+      ws.playerName = nick;
+      ws.x = 0;
+      ws.y = 0;
+      ws.z = 0;
+      ws.yaw = 0;
+      ws.money = 0;
+
+      clients.set(ws, {
+        id,
+        room,
+        admin
       });
 
-      if (room.players.size >= 20) {
-        return send(ws, {
-          t: 'err',
-          m: '서버 인원이 가득 찼습니다.'
-        });
-      }
-
-      const nick = String(m.nick || 'Player')
-        .replace(/[\u0000-\u001f<>]/g, '')
-        .slice(0, 12) || 'Player';
-
-      const player = {
-        ws,
-        id: ws.id,
-        n: nick,
-        x: null,
-        y: null,
-        z: null,
-        yaw: 0,
-        s: 0,
-        m: 0
-      };
+      room.players.set(id, ws);
 
       send(ws, {
         t: 'ok',
-        admin: !!ws.admin,
-        id: ws.id,
-        edits: rooms[name].edits,
-        players: [...room.players.values()].map(p => ({
-          id: p.id,
-          n: p.n,
-          x: p.x,
-          y: p.y,
-          z: p.z,
-          yaw: p.yaw,
-          s: p.s,
-          m: p.m
-        }))
+        id,
+        admin,
+        edits: room.edits,
+        players: playerList(room, ws)
       });
 
       broadcast(room, {
         t: 'join',
-        id: ws.id,
-        n: nick
-      });
+        id,
+        n: nick,
+        x: 0,
+        y: 0,
+        z: 0,
+        yaw: 0,
+        m: 0
+      }, ws);
 
-      room.players.set(ws.id, player);
-      ws.room = room;
+      console.log(
+        '[입장]',
+        name,
+        '/',
+        nick,
+        '(' + room.players.size + '명)'
+      );
 
       return;
     }
 
-    const room = ws.room;
-    const me = room.players.get(ws.id);
+    const { room, id, admin } = info;
+    const target = room.players.get(clean(m.to, 32));
 
-    if (!me) return;
+    switch (m.t) {
+      case 'chat': {
+        const now = Date.now();
 
-    // 실시간 채팅
-    if (m.t === 'chat') {
-      const now = Date.now();
+        if (now - ws.lastChat < 500) return;
+        ws.lastChat = now;
 
-      if (now - ws.lastChatAt < 500) return;
+        const text = clean(m.text, 120);
 
-      ws.lastChatAt = now;
+        if (text) {
+          broadcast(room, {
+            t: 'chat',
+            id,
+            n: ws.playerName,
+            text
+          });
+        }
 
-      const text = String(m.text || '')
-        .replace(/[\u0000-\u001f\u007f]/g, '')
-        .trim()
-        .slice(0, 120);
-
-      if (!text) return;
-
-      broadcast(room, {
-        t: 'chat',
-        id: ws.id,
-        n: me.n,
-        text
-      });
-    }
-
-    // 위치 동기화
-    else if (m.t === 'pos') {
-      const x = safeNumber(m.x);
-      const y = safeNumber(m.y);
-      const z = safeNumber(m.z);
-      const yaw = safeNumber(m.yaw);
-
-      if (x === null || y === null || z === null || yaw === null) {
-        return;
+        break;
       }
 
-      const s = m.s ? 1 : 0;
-      const money = Math.max(
-        0,
-        Math.min(1e12, Math.floor(+m.m || 0))
-      );
+      case 'pos': {
+        const x = Number(m.x);
+        const y = Number(m.y);
+        const z = Number(m.z);
+        const yaw = Number(m.yaw);
 
-      Object.assign(me, {
-        x, y, z, yaw,
-        s,
-        m: money
-      });
+        if (![x, y, z, yaw].every(Number.isFinite)) return;
 
-      broadcast(room, {
-        t: 'pos',
-        id: ws.id,
-        x, y, z, yaw,
-        s,
-        m: money
-      }, ws);
-    }
+        ws.x = Math.max(-100000, Math.min(100000, x));
+        ws.y = Math.max(-10000, Math.min(10000, y));
+        ws.z = Math.max(-100000, Math.min(100000, z));
+        ws.yaw = yaw;
 
-    // 블록 변경
-    else if (m.t === 'block') {
-      const k = m.k;
+        const money = Number(m.m);
 
-      if (
-        !Number.isInteger(k) ||
-        !Number.isInteger(m.v) ||
-        m.v < -1 ||
-        m.v > 8
-      ) return;
+        if (Number.isFinite(money)) {
+          ws.money = Math.max(
+            0,
+            Math.min(1e9, Math.floor(money))
+          );
+        }
 
-      const y = Math.floor(k / 16384);
-      const x = k % 128;
-      const z = Math.floor(k / 128) % 128;
-
-      if (y < 1 || y > 40 || x >= 64 || z >= 64) return;
-
-      rooms[room.name].edits[k] = m.v;
-      dirty = true;
-
-      broadcast(room, {
-        t: 'block',
-        k,
-        v: m.v
-      }, ws);
-    }
-
-    // 아이템 획득
-    else if (m.t === 'loot') {
-      const i = m.i;
-
-      if (!Number.isInteger(i) || i < 0 || i > 2000) return;
-
-      rooms[room.name].edits[-(i + 1)] = 1;
-      dirty = true;
-
-      broadcast(room, {
-        t: 'loot',
-        i
-      }, ws);
-    }
-
-    // NPC 이벤트
-    else if (m.t === 'nd' || m.t === 'npc') {
-      const i = m.i;
-
-      if (!Number.isInteger(i) || i < 0 || i > 500) return;
-
-      broadcast(room, {
-        t: m.t,
-        i,
-        d: Math.max(0, Math.min(20, +m.d || 0))
-      }, ws);
-    }
-
-    // 관리자 기능
-    else if (m.t === 'adm') {
-      if (!ws.admin) return;
-
-      const target = room.players.get(String(m.to));
-
-      if (m.a === 'say') {
         broadcast(room, {
-          t: 'say',
-          text: String(m.text || '').slice(0, 80)
+          t: 'pos',
+          id,
+          x: ws.x,
+          y: ws.y,
+          z: ws.z,
+          yaw,
+          s: m.s ? 1 : 0,
+          m: ws.money
+        }, ws);
+
+        break;
+      }
+
+      case 'block': {
+        const k = Number(m.k);
+        const v = Number(m.v);
+
+        if (
+          !Number.isSafeInteger(k) ||
+          !Number.isInteger(v) ||
+          v < -1 ||
+          v > 8
+        ) return;
+
+        room.edits[k] = v;
+
+        broadcast(room, {
+          t: 'block',
+          k,
+          v
         });
-        return;
+
+        saveRooms();
+        break;
       }
 
-      if (!target || target.id === ws.id) return;
+      case 'loot': {
+        const i = Number(m.i);
 
-      if (m.a === 'kick') {
-        send(target.ws, { t: 'kicked' });
-        setTimeout(() => target.ws.close(), 150);
+        if (Number.isInteger(i) && i >= 0 && i <= 100000) {
+          broadcast(room, { t: 'loot', i });
+        }
+
+        break;
       }
 
-      else if (m.a === 'stun') {
-        send(target.ws, {
-          t: 'astun',
-          ms: Math.max(500, Math.min(30000, +m.ms || 0))
-        });
+      case 'nd': {
+        const i = Number(m.i);
+        const d = Number(m.d);
+
+        if (Number.isInteger(i) && Number.isFinite(d)) {
+          broadcast(room, {
+            t: 'nd',
+            i,
+            d: Math.max(0, Math.min(20, d))
+          }, ws);
+        }
+
+        break;
       }
 
-      else if (m.a === 'tp') {
-        const x = safeNumber(m.x);
-        const y = safeNumber(m.y);
-        const z = safeNumber(m.z);
+      case 'npc': {
+        const i = Number(m.i);
 
-        if (x === null || y === null || z === null) return;
+        if (Number.isInteger(i)) {
+          broadcast(room, { t: 'npc', i }, ws);
+        }
 
-        send(target.ws, {
-          t: 'tp',
-          x, y, z
-        });
+        break;
       }
 
-      else if (m.a === 'give') {
-        send(target.ws, {
-          t: 'agive',
-          amt: Math.max(0, Math.min(1e7, Math.floor(+m.amt || 0)))
-        });
+      case 'hit': {
+        if (target && target !== ws) {
+          send(target, {
+            t: 'hit',
+            from: id,
+            ms: Math.max(
+              0,
+              Math.min(15000, Number(m.ms) || 0)
+            )
+          });
+        }
+
+        break;
       }
-    }
 
-    // 공격 이벤트
-    else if (m.t === 'hit') {
-      const target = room.players.get(String(m.to));
-      const ms = Math.max(0, Math.min(15000, Math.floor(+m.ms || 0)));
+      case 'give': {
+        if (target && target !== ws) {
+          const amt = Math.max(
+            0,
+            Math.min(1e7, Math.floor(Number(m.amt) || 0))
+          );
 
-      if (target && target.id !== ws.id && ms > 0) {
-        send(target.ws, {
-          t: 'hit',
-          from: ws.id,
-          ms
-        });
+          if (amt) {
+            send(target, {
+              t: 'give',
+              from: id,
+              amt
+            });
+          }
+        }
+
+        break;
       }
-    }
 
-    // 아이템 전달
-    else if (m.t === 'give') {
-      const target = room.players.get(String(m.to));
-      const amount = Math.max(0, Math.min(1e7, Math.floor(+m.amt || 0)));
+      case 'adm': {
+        if (!admin) {
+          return send(ws, {
+            t: 'err',
+            m: '관리자 권한이 필요합니다.'
+          });
+        }
 
-      if (target && target.id !== ws.id && amount > 0) {
-        send(target.ws, {
-          t: 'give',
-          from: ws.id,
-          amt: amount
-        });
+        if (!target || target === ws) return;
+
+        if (m.a === 'tp') {
+          const x = Number(m.x);
+          const y = Number(m.y);
+          const z = Number(m.z);
+
+          if ([x, y, z].every(Number.isFinite)) {
+            send(target, { t: 'tp', x, y, z });
+          }
+        } else if (m.a === 'give') {
+          const amt = Math.max(
+            0,
+            Math.min(1e7, Math.floor(Number(m.amt) || 0))
+          );
+
+          if (amt) send(target, { t: 'agive', amt });
+        } else if (m.a === 'kick') {
+          send(target, { t: 'kicked' });
+          target.close(4001, 'Kicked by room admin');
+        } else if (m.a === 'stun') {
+          send(target, {
+            t: 'astun',
+            ms: Math.max(
+              0,
+              Math.min(30000, Number(m.ms) || 3000)
+            )
+          });
+        } else if (m.a === 'say') {
+          broadcast(room, {
+            t: 'say',
+            text: clean(m.text, 80)
+          });
+        }
+
+        break;
       }
+
+      default:
+        break;
     }
   });
 
-  ws.on('close', () => {
-    clearInterval(rateInterval);
+  ws.on('close', () => removeClient(ws));
 
-    const room = ws.room;
-    if (!room) return;
-
-    room.players.delete(ws.id);
-
-    broadcast(room, {
-      t: 'leave',
-      id: ws.id
-    });
-
-    if (room.players.size === 0) {
-      delete live[room.name];
-
-      if (rooms[room.name]) {
-        rooms[room.name].edits = {};
-        dirty = true;
-      }
-    }
+  ws.on('error', err => {
+    console.error('[WebSocket 오류]', err.message);
   });
-
-  ws.on('error', () => {});
 });
 
-// WebSocket 연결 유지
 const heartbeat = setInterval(() => {
   for (const ws of wss.clients) {
-    if (!ws.alive) {
+    if (!ws.isAlive) {
       ws.terminate();
       continue;
     }
 
-    ws.alive = false;
+    ws.isAlive = false;
     ws.ping();
   }
 }, 30000);
 
-// 데이터 저장
-const saveInterval = setInterval(() => {
-  if (!dirty) return;
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(
+    '도시 곡괭이 게임 + 멀티플레이 서버 실행 중: 포트 ' + PORT
+  );
+});
 
-  dirty = false;
-
-  fs.writeFile(DATA_FILE, JSON.stringify(rooms), err => {
-    if (err) {
-      dirty = true;
-      console.error('데이터 저장 오류:', err);
-    }
-  });
-}, 5000);
-
-// 종료 처리
 function shutdown() {
   clearInterval(heartbeat);
-  clearInterval(saveInterval);
+  saveRooms();
 
-  try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(rooms));
-  } catch (err) {
-    console.error(err);
-  }
-
-  wss.close();
   server.close(() => process.exit(0));
 
-  setTimeout(() => process.exit(0), 3000).unref();
+  setTimeout(() => process.exit(0), 5000).unref();
 }
 
-process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
-
-server.listen(PORT, () => {
-  console.log('도시 곡괭이 서버 실행 중');
-  console.log(`포트: ${PORT}`);
-});
+process.on('SIGINT', shutdown);
