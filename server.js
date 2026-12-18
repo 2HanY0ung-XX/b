@@ -1,4 +1,3 @@
-
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -35,7 +34,7 @@ function broadcast(room, data, except = null) {
 
 function saveRooms() {
   try {
-    const data = {};
+    const data = { __v: 2 };
     for (const [name, room] of rooms) {
       data[name] = {
         key: room.key,
@@ -64,7 +63,8 @@ function loadRooms() {
       rooms.set(name, {
         name,
         key: typeof saved.key === 'string' ? saved.key : '',
-        edits: saved.edits && typeof saved.edits === 'object'
+        // 월드 구조가 바뀌었으므로(v2) 예전 블록 편집 기록은 버려요
+        edits: data.__v === 2 && saved.edits && typeof saved.edits === 'object'
           ? saved.edits : {},
         players: new Map()
       });
