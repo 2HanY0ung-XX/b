@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도시 곡괭이</title>
@@ -60,7 +61,7 @@ body,button,input,select{font-family:"Malgun Gothic","Apple SD Gothic Neo",syste
 <input class="in" id="nick" maxlength="12" placeholder="닉네임"><input class="in" id="addr" maxlength="30" placeholder="서버 이름 예: myroom.craft.io"><input class="in" id="wsurl" style="font-size:13px" placeholder="서버 연결 주소">
 <div><button class="b go" id="bjoin">서버 입장</button><button class="b" id="bmake">서버 만들기</button><button class="b" id="bsolo">혼자 하기</button><button class="b" id="bset">⚙ 설정</button></div>
 <div id="msg" style="margin:8px 0;font-weight:600;min-height:20px"></div>
-<small>WASD 이동 · Space 점프(계단은 자동으로 올라가요) · 좌클릭 캐기/공격 · F 물건 줍기 · 1 곡괭이 · 2 블록(우클릭 설치) · 3 무기 · 4 음식 · R/휠 바꾸기 · V 총·음식 분해도 · Tab 인벤토리 · E 노점상 · Q 문제 연습 · O 설정 · Z 그래픽 품질 · F2 관리자 패널 · G 날기(관리자) (렉이 심하면 자동으로 낮춰요)</small></div></div>
+<small>WASD 이동 · Space 점프(계단은 자동으로 올라가요) · 좌클릭 캐기/공격 · F 물건 줍기 · 1 곡괭이 · 2 블록(우클릭 설치) · 3 무기 · 4 음식 · R/휠 바꾸기 · V 총·음식 분해도 · Tab 인벤토리 · E 노점상 · Q 문제 연습 · M 배경음악 · O 설정 · Z 그래픽 품질 · F2 관리자 패널 · G 날기(관리자) (렉이 심하면 자동으로 낮춰요)</small></div></div>
 <div class="ov" id="pause"><div class="card"><h2>일시정지</h2><button class="b go" id="resume">계속하기</button><button class="b" id="pset">⚙ 설정</button><button class="b" id="padm">🛠 관리자 패널</button><button class="b" id="leave">나가기</button></div></div>
 <div class="ov" id="shop"><div class="card"><h2>🛒 노점상 <small>(E로 닫기)</small></h2><div id="sinfo" style="margin-bottom:8px"></div><div id="srows"></div><button class="b" id="sclose">닫기</button></div></div>
 <div class="ov" id="quiz"><div class="card"><h2>🎲 가능성 문제</h2><div id="qt" style="font-size:18px"></div><div id="vis"></div><div id="cs"></div><div id="fb" style="margin:8px 0;font-weight:600"></div><button class="b go" id="next" style="display:none">계속하기</button></div></div>
@@ -906,6 +907,20 @@ function toolTick(dt,nw){
   else{tx=.08;ty=-.14;tz=-.42;rx+=.6+Math.sin(f*18)*.08;if(m){const ps=m.userData.parts.filter(q=>!q.keep),n=Math.floor(f*ps.length*.85);ps.forEach((q,k)=>q.o.visible=k<ps.length-n);if(n>eatA.n&&Math.random()<.6){burst(cam.position.x,cam.position.y-.25,cam.position.z-.4,'#'+FOODS[eatA.i].c.toString(16).padStart(6,'0'),2,2)}eatA.n=n}}}
  tool.rotation.set(rx,0,0);tool.position.z+=(tz-tool.position.z)*.2;tool.position.x+=(tx-tool.position.x)*.2;tool.position.y+=(ty+Math.sin(nw*1.7)*.004-tool.position.y)*.2;
  const w=sel===2?curW():null;if(w&&tmodels[w.id])animGun(tmodels[w.id],nw)}
+// ---- UI 버튼 클릭음 (assets/sfx/ui_click.wav) ----
+function uiClick(){try{if(VOL<=.001)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();loadSfx();playFile('ui_click',.7)}catch(e){}}
+document.addEventListener('click',e=>{const t=e.target;if(t&&t.closest&&t.closest('button,.b,.row,select,label,input[type=checkbox],input[type=range]'))uiClick()},true);
+// ---- 배경음악 (assets/bgm/*.mp3) : 메뉴 / 도시 / 추격(현상금 ★) ----
+const BGM={menu:'bgm_menu',city:'bgm_city',tense:'bgm_tense'},BGB={};let mG=null,mTr=null,mCur='',mLoad=0,mLast=0,mOn=(()=>{try{return localStorage.getItem('bgm')!=='0'}catch(e){return true}})();
+function loadMusic(){if(mLoad||!AC)return;mLoad=1;for(const k in BGM){try{fetch('assets/bgm/'+BGM[k]+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b,buf=>{BGB[k]=buf},()=>{})).catch(()=>{})}catch(e){}}}
+function musicTick(){if(!AC)return;try{loadMusic();if(AC.state==='suspended')AC.resume();
+ if(!mG){mG=AC.createGain();mG.gain.value=0;mG.connect(AC.destination)}
+ const tt=AC.currentTime;mG.gain.setTargetAtTime(mOn?VOL*.3:0,tt,.25);
+ const want=state==='menu'?'menu':(stars>0?'tense':'city');
+ if(want!==mCur&&BGB[want]){if(mTr){const o=mTr;o.g.gain.setTargetAtTime(0,tt,.5);setTimeout(()=>{try{o.s.stop();o.s.disconnect()}catch(e){}},2500)}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=BGB[want];s.loop=true;g.gain.value=0;s.connect(g);g.connect(mG);s.start();g.gain.setTargetAtTime(1,tt,.7);mTr={s,g};mCur=want}}catch(e){}}
+setInterval(musicTick,400);
+function toggleMusic(){mOn=!mOn;try{localStorage.setItem('bgm',mOn?'1':'0')}catch(e){}toast(mOn?'🎵 배경음악 켜짐 (M)':'🔇 배경음악 꺼짐 (M)')}
 
 function wModel(w){if(GUNB[w.id]){const g=GUNB[w.id](),h=g.userData.hold;if(h)g.position.set(h[0],h[1],h[2]);return g}const g=new THREE.Group(),c=M(w.c,.4,.6),dk=M(0x22262b,.4,.6),wd=M(0x7a4a22,.8),L=w.l||.6;
  switch(w.s){
@@ -996,7 +1011,7 @@ function toggleShop(){if(state==='play'&&nearV()){state='shop';mining=false;docu
 $('sclose').onclick=toggleShop;
 function nearLoot(R0){let b=null,bd=R0||2.6;for(const l of loot){if(l.taken)continue;const d=Math.hypot(P.x-l.x,P.z-l.z);if(d<bd&&Math.abs(P.y-l.y)<2.2){bd=d;b=l}}return b}
 function pickLoot(R0){const l=nearLoot(R0);if(!l)return;takeLoot(l.i);lootInv[l.t]++;send({t:'loot',i:l.i});burst(l.x,l.y+.2,l.z,'#ffe27a',22,5);vfx('coin_glint',l.x,l.y+.5,l.z,1,.5,0xffffff);snd('coin');toast(`${LOOT[l.t][0]} 획득! (가치 ${fm(LOOT[l.t][1])})`);ui()}
-document.addEventListener('keydown',e=>{if(state==='insp'){if(e.code==='KeyV'||e.code==='Escape'){endInsp()}else if(e.code==='Space'){e.preventDefault();insp.tg=insp.tg?0:1}return}if(e.code==='F2'){e.preventDefault();if(state==='adm')closeAdmin();else if(state==='play')openAdmin();return}if((e.code==='Tab'||e.code==='KeyI')&&(state==='play'||state==='inv')){e.preventDefault();toggleInv();return}if(e.code==='KeyE'&&(state==='play'||state==='shop')){toggleShop();return}keys[e.code]=1;if(state!=='play')return;
+document.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName||''))){toggleMusic()}if(state==='insp'){if(e.code==='KeyV'||e.code==='Escape'){endInsp()}else if(e.code==='Space'){e.preventDefault();insp.tg=insp.tg?0:1}return}if(e.code==='F2'){e.preventDefault();if(state==='adm')closeAdmin();else if(state==='play')openAdmin();return}if((e.code==='Tab'||e.code==='KeyI')&&(state==='play'||state==='inv')){e.preventDefault();toggleInv();return}if(e.code==='KeyE'&&(state==='play'||state==='shop')){toggleShop();return}keys[e.code]=1;if(state!=='play')return;
  if(e.code==='KeyF')pickLoot();if(e.code==='KeyV')startInsp();if(e.code==='KeyO')openPauseSettings();if(e.code==='Backquote')openAdmin();if(e.code==='KeyG'&&isAdmin){fly=!fly;toast(fly?'날기 켜짐 (Space 위 / Shift 아래)':'날기 꺼짐')}if(e.code==='KeyZ'){setQ((ql+1)%4);toast('그래픽 품질: '+['높음','보통','낮음','최저'][ql])}if(e.code==='KeyQ')timer=0;
  if(e.code>='Digit1'&&e.code<='Digit4'){sel=+e.code.slice(5)-1;hb()}if(e.code==='KeyR')cycle(1);if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
 document.addEventListener('keyup',e=>keys[e.code]=0);document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('wheel',e=>{if(state==='play')cycle(e.deltaY>0?1:-1);else if(state==='insp'&&insp)insp.s=Math.max(.3,Math.min(8,insp.s*(e.deltaY>0?.92:1.08)))});
