@@ -1,3 +1,7 @@
+
+
+
+
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도시 곡괭이</title>
@@ -49,7 +53,31 @@ body,button,input,select{font-family:"Malgun Gothic","Apple SD Gothic Neo",syste
 #acats .cat{display:block;width:100%;text-align:left;padding:12px 14px;background:transparent;color:#cfd3da;border:0;border-left:5px solid transparent;font:700 15px "Malgun Gothic",sans-serif;cursor:pointer}
 #acats .cat:hover{background:#151821}#acats .cat.on{background:#1c1f26;border-left-color:#ff9f1a;color:#fff}
 #apanel{flex:1;overflow:auto;padding:12px}.cgrid{display:flex;flex-wrap:wrap;gap:6px}.cmd{flex:1 1 calc(33% - 6px);min-width:190px;text-align:left;padding:9px 11px!important;font-size:14px!important;margin:0!important}
-#chatToggle{position:fixed;right:14px;bottom:14px;z-index:30;padding:10px 16px;background:#ff9f1a;color:#111;border:0;border-radius:8px;font-weight:900;cursor:pointer}#chatPanel{display:none;position:fixed;right:14px;bottom:62px;z-index:31;width:min(340px,calc(100vw - 28px));height:310px;background:#101216f2;color:#fff;border:1px solid #555;border-radius:10px;box-shadow:0 8px 30px #0009;padding:10px;box-sizing:border-box;flex-direction:column;gap:8px}#chatPanel.open{display:flex}#chatLog{flex:1;overflow:auto;overflow-wrap:anywhere;font-size:13px;line-height:1.5;background:#080a0e;padding:8px;border-radius:6px}#chatForm{display:flex;gap:6px}#chatInput{flex:1;min-width:0;padding:9px;background:#20242c;color:#fff;border:1px solid #555;border-radius:6px}#chatForm button{padding:8px 12px;background:#ff9f1a;color:#111;border:0;border-radius:6px;font-weight:800}#chatStatus{font-size:11px;color:#bbb}</style></head><body>
+#chatToggle{position:fixed;right:14px;bottom:14px;z-index:30;padding:10px 16px;background:#ff9f1a;color:#111;border:0;border-radius:8px;font-weight:900;cursor:pointer}#chatPanel{display:none;position:fixed;right:14px;bottom:62px;z-index:31;width:min(340px,calc(100vw - 28px));height:310px;background:#101216f2;color:#fff;border:1px solid #555;border-radius:10px;box-shadow:0 8px 30px #0009;padding:10px;box-sizing:border-box;flex-direction:column;gap:8px}#chatPanel.open{display:flex}#chatLog{flex:1;overflow:auto;overflow-wrap:anywhere;font-size:13px;line-height:1.5;background:#080a0e;padding:8px;border-radius:6px}#chatForm{display:flex;gap:6px}#chatInput{flex:1;min-width:0;padding:9px;background:#20242c;color:#fff;border:1px solid #555;border-radius:6px}#chatForm button{padding:8px 12px;background:#ff9f1a;color:#111;border:0;border-radius:6px;font-weight:800}#chatStatus{font-size:11px;color:#bbb}
+/* 관리자 패널 전용: 화이트 & 그린 테마 */
+#admin .card,#acard{background:#f7fbf8!important;color:#173326!important;border:1px solid #cfe5d6!important;box-shadow:0 20px 70px #063b1d35!important}
+#ahead{background:#ffffff!important;color:#14532d!important;border-bottom:2px solid #b7e4c7!important;font-style:normal!important}
+#ahead .in,#admin .in,#admin input,#admin select{background:#fff!important;color:#173326!important;border:1px solid #b7d8c1!important;border-radius:9px!important}
+#admin button.b,#admin .cat{background:#fff!important;color:#17633a!important;border:1px solid #b7d8c1!important;border-radius:9px!important}
+#admin button.b:hover,#admin .cat:hover{background:#e9f8ee!important;border-color:#48a868!important}
+#acats{background:#edf7f0!important;border-right:1px solid #cfe5d6!important}
+#acats .cat{color:#285b3b!important;border-left-color:transparent!important}
+#acats .cat.on{background:#d9f3e1!important;border-left-color:#22a447!important;color:#14532d!important;font-weight:900!important}
+#apanel{background:#fbfefc!important;color:#173326!important}
+#apanel .cmd{background:#fff!important;color:#17633a!important;border:1px solid #c7dfce!important;box-shadow:0 2px 5px #164b2810!important}
+#apanel .cmd:hover{background:#eaf8ee!important;border-color:#49a96a!important}
+#auditBox{background:#f0f8f2!important;border:1px solid #c5dfcc!important;color:#17452c!important}
+#auditView{background:#fff!important;color:#24543a!important;border:1px solid #d7e9dc!important;border-radius:8px;padding:8px!important}
+#admin .admin-target-box{background:#fff;border:1px solid #b9ddc4;border-radius:12px;padding:12px;margin:8px 0 14px;box-shadow:0 4px 14px #164b2810}
+#admin .admin-target-select{width:100%;max-width:100%;padding:11px!important;font-size:15px!important}
+#admin .admin-target-info{margin:9px 0;color:#276342;font-weight:800;font-size:13px;overflow-wrap:anywhere}
+#admin .admin-target-actions{display:flex;flex-wrap:wrap;gap:7px}
+#admin .admin-player-row{padding:8px 10px;margin:5px 0;background:#f0f8f2;border:1px solid #d1e7d7;border-radius:8px;color:#24543a;cursor:pointer;font-size:12px;overflow-wrap:anywhere}
+#admin .admin-player-row:hover{background:#dff3e5}
+#admin #aclose{background:#e8f6ec!important;color:#14532d!important}
+@media(max-width:650px){#acard{height:94vh!important}#abody{min-height:0}#acats{width:112px!important}#ahead{flex-wrap:wrap;font-size:17px!important}#admin .cmd{min-width:100%!important}}
+
+</style></head><body>
 <div id="hud"><div id="money"></div><div id="stars"></div><div id="stat"></div><canvas id="radar" width="160" height="160"></canvas><div id="wep"></div><div id="dbg"></div><div id="top"><div id="tt"></div><div id="bar"><div id="fill"></div></div></div><div id="cross"></div><div id="mineb"><div id="mine"></div></div><div id="tip"></div><div id="toast"></div><div id="hot"></div><div id="rank" style="position:absolute;top:8px;right:10px;font-size:14px;line-height:1.5;background:#0006;padding:6px 10px;border-radius:8px;min-width:170px"></div><div id="buffs" style="position:absolute;left:10px;bottom:70px;font-size:13px"></div></div>
 <div id="stun"></div>
 <button id="chatToggle" type="button">💬 채팅</button>
@@ -75,7 +103,7 @@ body,button,input,select{font-family:"Malgun Gothic","Apple SD Gothic Neo",syste
 <input class="in" id="qtxt" placeholder="5초를 채우면 입력할 수 있어요" disabled autocomplete="off">
 <div><button class="b" id="setclose">닫기</button></div></div></div>
 <div class="ov" id="admin"><div class="card" id="acard"><div id="ahead"><span>🛠 ADMIN · 관리자</span><small id="acnt"></small><input class="in" id="asearch" placeholder="기능 검색 (예: 날기, 옥상, 폭파, 총)" autocomplete="off"><button class="b" id="aclose">닫기 (F2)</button></div>
-<div id="abody"><div id="acats"></div><div id="apanel"></div></div></div></div>
+<div id="abody"><div id="acats"></div><div id="apanel"></div></div><div id="auditBox" style="margin-top:10px;padding:9px;background:#090d13;border:1px solid #414b59;border-radius:8px"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><b>⚠ 관리자 감사 로그</b><span style="font-size:11px;color:#aab4c0">최근 40건 · 브라우저에 저장</span></div><div style="display:flex;gap:6px;margin:7px 0"><button class="b" id="auditRefresh" type="button">새로고침</button><button class="b" id="auditExport" type="button">로그 내보내기</button><button class="b" id="auditClear" type="button">로그 비우기</button></div><pre id="auditView" style="white-space:pre-wrap;overflow:auto;max-height:190px;margin:0;font:11px/1.5 monospace;color:#dbe4ee">로그 준비 중...</pre></div></div></div>
 <div class="ov" id="err" style="z-index:50"><div class="card"><h2>⚠ 오류가 생겼어요</h2><div id="emsg" style="font-size:13px;word-break:break-all;margin-bottom:8px"></div><button class="b go" id="eok">계속하기</button><button class="b" id="eset">설정 / 강제 종료</button></div></div>
 <div id="insp" style="display:none;position:fixed;left:16px;top:12%;max-width:270px;max-height:76%;overflow:auto;background:#000c;color:#fff;border-left:5px solid #ff9f1a;padding:10px 14px;font-size:13px;line-height:1.5"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1009,8 +1037,8 @@ function toggleShop(){if(state==='play'&&nearV()){state='shop';mining=false;docu
 $('sclose').onclick=toggleShop;
 function nearLoot(R0){let b=null,bd=R0||2.6;for(const l of loot){if(l.taken)continue;const d=Math.hypot(P.x-l.x,P.z-l.z);if(d<bd&&Math.abs(P.y-l.y)<2.2){bd=d;b=l}}return b}
 function pickLoot(R0){const l=nearLoot(R0);if(!l)return;takeLoot(l.i);lootInv[l.t]++;send({t:'loot',i:l.i});burst(l.x,l.y+.2,l.z,'#ffe27a',22,5);vfx('coin_glint',l.x,l.y+.5,l.z,1,.5,0xffffff);snd('coin');toast(`${LOOT[l.t][0]} 획득! (가치 ${fm(LOOT[l.t][1])})`);ui()}
-document.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName||''))){toggleMusic()}if(state==='insp'){if(e.code==='KeyV'||e.code==='Escape'){endInsp()}else if(e.code==='Space'){e.preventDefault();insp.tg=insp.tg?0:1}return}if(e.code==='F2'){e.preventDefault();if(state==='adm')closeAdmin();else if(state==='play')openAdmin();return}if((e.code==='Tab'||e.code==='KeyI')&&(state==='play'||state==='inv')){e.preventDefault();toggleInv();return}if(e.code==='KeyE'&&(state==='play'||state==='shop')){toggleShop();return}keys[e.code]=1;if(state!=='play')return;
- if(e.code==='KeyF')pickLoot();if(e.code==='KeyV')startInsp();if(e.code==='KeyO')openPauseSettings();if(e.code==='Backquote')openAdmin();if(e.code==='KeyG'&&isAdmin){fly=!fly;toast(fly?'날기 켜짐 (Space 위 / Shift 아래)':'날기 꺼짐')}if(e.code==='KeyZ'){setQ((ql+1)%4);toast('그래픽 품질: '+['높음','보통','낮음','최저'][ql])}if(e.code==='KeyQ')timer=0;
+document.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName||''))){toggleMusic()}if(state==='insp'){if(e.code==='KeyV'||e.code==='Escape'){endInsp()}else if(e.code==='Space'){e.preventDefault();insp.tg=insp.tg?0:1}return}if(e.code==='F2'){e.preventDefault();auditAdmin('ADMIN_HOTKEY','F2 입력 · 현재 상태: '+state);if(state==='adm')closeAdmin();else if(state==='play')openAdmin('F2');return}if((e.code==='Tab'||e.code==='KeyI')&&(state==='play'||state==='inv')){e.preventDefault();toggleInv();return}if(e.code==='KeyE'&&(state==='play'||state==='shop')){toggleShop();return}keys[e.code]=1;if(state!=='play')return;
+ if(e.code==='KeyF')pickLoot();if(e.code==='KeyV')startInsp();if(e.code==='KeyO')openPauseSettings();if(e.code==='Backquote')openAdmin('Backquote');if(e.code==='KeyG'&&isAdmin){fly=!fly;auditAdmin('ADMIN_FLIGHT_TOGGLE',fly?'날기 켜짐':'날기 꺼짐');toast(fly?'날기 켜짐 (Space 위 / Shift 아래)':'날기 꺼짐')}if(e.code==='KeyZ'){setQ((ql+1)%4);toast('그래픽 품질: '+['높음','보통','낮음','최저'][ql])}if(e.code==='KeyQ')timer=0;
  if(e.code>='Digit1'&&e.code<='Digit4'){sel=+e.code.slice(5)-1;hb()}if(e.code==='KeyR')cycle(1);if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()});
 document.addEventListener('keyup',e=>keys[e.code]=0);document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('wheel',e=>{if(state==='play')cycle(e.deltaY>0?1:-1);else if(state==='insp'&&insp)insp.s=Math.max(.3,Math.min(8,insp.s*(e.deltaY>0?.92:1.08)))});
 function target(){const d=new THREE.Vector3();cam.getWorldDirection(d);let pv=null;for(let t=0;t<6;t+=.04){const x=Math.floor(cam.position.x+d.x*t),y=Math.floor(cam.position.y+d.y*t),z=Math.floor(cam.position.z+d.z*t);
@@ -1103,9 +1131,9 @@ const hb2=$('hold');['mousedown','touchstart'].forEach(ev=>hb2.addEventListener(
 $('qtxt').addEventListener('input',()=>{if($('qtxt').value.trim()==='나는 이 사이트를 종료합니다')quitSite()});
 function quitSite(){window.__quit=true;try{if(mp)mp.ws.close()}catch(e){}try{window.close()}catch(e){}document.body.innerHTML='<div style="color:#fff;background:#222;height:100%;display:flex;align-items:center;justify-content:center;font:20px sans-serif;text-align:center">사이트가 종료되었어요.<br>이 탭을 닫아 주세요.</div>';setTimeout(()=>{try{location.replace('about:blank')}catch(e){}},400)}
 let errT=0;function showErr(m){if(window.__quit||performance.now()<errT)return;errT=performance.now()+5000;try{document.exitPointerLock()}catch(e){}$('emsg').textContent=String(m).slice(0,300);$('err').style.display='flex'}
-addEventListener('error',e=>{if(e.target&&e.target!==window)return;showErr(e.message)});addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason));$('eok').onclick=()=>$('err').style.display='none';
+addEventListener('error',e=>{if(e.target&&e.target!==window)return;auditAdmin('WINDOW_ERROR',e.message+' @ '+(e.filename||'')+':'+(e.lineno||''));showErr(e.message)});addEventListener('unhandledrejection',e=>{auditAdmin('UNHANDLED_REJECTION',e.reason&&e.reason.stack||e.reason);showErr(e.reason&&e.reason.message||e.reason)});addEventListener('pagehide',()=>auditAdmin('PAGE_HIDDEN','페이지 종료 또는 이동'));addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')auditAdmin('TAB_HIDDEN','브라우저 탭이 백그라운드로 전환됨')});$('eok').onclick=()=>$('err').style.display='none';
 // ---------- GTA 스타일 관리자 메뉴 ----------
-// 관리자 패널은 비밀번호 없이 바로 열립니다.
+// 관리자 패널은 비밀번호 인증과 감사 로그를 사용합니다.
 const rcv=$('radar'),rg=rcv.getContext('2d');let rT=0;
 function drawRadar(nw){if(nw<rT)return;rT=nw+.08;const S=2.4;rg.clearRect(0,0,160,160);rg.save();rg.beginPath();rg.arc(80,80,80,0,7);rg.clip();rg.fillStyle='#232a33';rg.fillRect(0,0,160,160);
  rg.translate(80,80);rg.rotate(P.yaw);rg.scale(S,S);rg.translate(-P.x,-P.z);rg.fillStyle='#3a424d';rg.fillRect(0,0,W,W);for(const q of BL){rg.fillStyle=q.c||'#14181d';rg.fillRect(q.x,q.z,q.w,q.d)}
@@ -1113,17 +1141,44 @@ function drawRadar(nw){if(nw<rT)return;rT=nw+.08;const S=2.4;rg.clearRect(0,0,16
  if(mp)for(const id in mp.peers){const o=mp.peers[id];rg.fillStyle='#4aa8ff';rg.fillRect(o.g.position.x-.9,o.g.position.z-.9,1.8,1.8)}
  rg.restore();rg.fillStyle='#fff';rg.strokeStyle='#000';rg.lineWidth=2;rg.beginPath();rg.moveTo(80,68);rg.lineTo(87,90);rg.lineTo(80,85);rg.lineTo(73,90);rg.closePath();rg.stroke();rg.fill()}
 const ADMIN_PANEL_PASSWORD='anscksdud1*';
-function openAdmin(){
- const entered=prompt('관리자 패널 비밀번호를 입력하세요.');
+// 관리자 감사 로그: 비밀번호 원문은 절대 기록하지 않음
+const ADMIN_AUDIT_KEY='city_pickaxe_admin_audit_v1';
+let adminAudit=[];
+try{adminAudit=JSON.parse(localStorage.getItem(ADMIN_AUDIT_KEY)||'[]');if(!Array.isArray(adminAudit))adminAudit=[]}catch(e){adminAudit=[]}
+function auditAdmin(event,detail=''){
+ const stamp=new Date().toLocaleString('ko-KR',{hour12:false});
+ const rec={time:stamp,event:String(event),detail:String(detail).slice(0,500),state:typeof state==='undefined'?'unknown':state,nick:$('nick')?.value||'',room:$('addr')?.value||'',pos:(typeof P!=='undefined'&&P)?{x:+P.x.toFixed(2),y:+P.y.toFixed(2),z:+P.z.toFixed(2)}:null};
+ adminAudit.push(rec);if(adminAudit.length>500)adminAudit=adminAudit.slice(-500);
+ try{localStorage.setItem(ADMIN_AUDIT_KEY,JSON.stringify(adminAudit))}catch(e){}
+ console.warn('[ADMIN AUDIT]',rec);
+ renderAdminAudit();
+}
+auditAdmin('GAME_SESSION_STARTED','게임 페이지 스크립트 시작');
+function renderAdminAudit(){
+ const v=$('auditView');if(!v)return;
+ v.textContent=adminAudit.slice(-40).reverse().map(x=>`[${x.time}] ${x.event}${x.detail?' — '+x.detail:''}${x.nick?' | 닉네임: '+x.nick:''}${x.room?' | 방: '+x.room:''}${x.pos?' | 위치: '+x.pos.x+', '+x.pos.y+', '+x.pos.z:''}`).join('\n')||'기록이 없습니다.';
+}
+function openAdmin(source='unknown'){
+ auditAdmin('ADMIN_ACCESS_ATTEMPT','진입 시도 경로: '+source);
+ let entered=null;
+ try{entered=prompt('관리자 패널 비밀번호를 입력하세요.')}catch(e){auditAdmin('PASSWORD_PROMPT_ERROR',e.message);return false}
  if(entered!==ADMIN_PANEL_PASSWORD){
+  auditAdmin(entered===null?'PASSWORD_PROMPT_CANCELLED':'PASSWORD_REJECTED',entered===null?'입력 취소':'잘못된 비밀번호 입력 (비밀번호 값은 기록하지 않음)');
   if(entered!==null)toast('비밀번호가 올바르지 않습니다.');
   return false;
  }
- isAdmin=true;state='adm';mining=false;firing=false;document.exitPointerLock();showTab(atab);$('admin').style.display='flex';
+ auditAdmin('PASSWORD_ACCEPTED','인증 성공');
+ isAdmin=true;state='adm';mining=false;firing=false;document.exitPointerLock();showTab(atab);$('admin').style.display='flex';renderAdminAudit();
+ auditAdmin('ADMIN_PANEL_OPENED','관리자 패널 열림');
  return true;
 }
-function closeAdmin(){$('admin').style.display='none';state='play';lock()}$('aclose').onclick=closeAdmin;
-$('padm').onclick=()=>{if(openAdmin())$('pause').style.display='none'};$('asearch').addEventListener('input',()=>showTab(atab));
+function closeAdmin(){auditAdmin('ADMIN_PANEL_CLOSED','닫기 버튼 또는 F2로 패널 닫음');$('admin').style.display='none';state='play';lock()}$('aclose').onclick=closeAdmin;
+$('padm').onclick=()=>{auditAdmin('ADMIN_BUTTON_CLICKED','일시정지 메뉴의 관리자 패널 버튼');if(openAdmin('pause-menu'))$('pause').style.display='none'};
+$('asearch').addEventListener('input',()=>{auditAdmin('ADMIN_SEARCH','검색어: '+$('asearch').value);showTab(atab)});
+$('auditRefresh').onclick=()=>{auditAdmin('AUDIT_VIEW_REFRESHED','로그 화면 새로고침');renderAdminAudit()};
+$('auditExport').onclick=()=>{auditAdmin('AUDIT_EXPORT','감사 로그 JSON 내보내기');const blob=new Blob([JSON.stringify(adminAudit,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='city-pickaxe-admin-audit.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('auditClear').onclick=()=>{if(!confirm('저장된 관리자 감사 로그를 모두 지울까요?')){auditAdmin('AUDIT_CLEAR_CANCELLED','로그 비우기 취소');return}adminAudit=[];try{localStorage.removeItem(ADMIN_AUDIT_KEY)}catch(e){}auditAdmin('AUDIT_CLEARED','로그 기록 초기화');renderAdminAudit()};
+
 const mkB=(p,t,fn)=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.style.cssText='padding:6px 10px;font-size:14px';b.onclick=fn;p.appendChild(b);return b};
 function tpTo(x,y,z,msg){P.x=x;P.y=y;P.z=z;P.vy=0;toast(msg||'이동했어요')}
 function tpSafe(x,y,z,msg){for(const dy of[0,1,2,3])for(const[dx,dz]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]]){if(!hit(x+dx,y+dy,z+dz)){tpTo(x+dx,y+dy,z+dz,msg);return}}toast('안전한 자리를 찾지 못했어요')}
@@ -1205,21 +1260,44 @@ function buildCmds(){const L=[],c=(cat,name,fn,get,radio)=>L.push({cat,name,fn,g
  return L}
 const CATS=['능력','환경','이동','지급','버프','전투','월드','NPC','시스템','아이템','사람'];
 function showTab(t){isAdmin=true;atab=t==='login'?atab:t;if(!CMD)CMD=buildCmds();const el=$('apanel'),sv=$('asearch').value.trim();el.innerHTML='';$('acnt').textContent=`기능 ${CMD.length}개 + 아이템 ${LOOT.length}종`;
- const cc=$('acats');cc.innerHTML='';CATS.forEach(n=>{const b=document.createElement('button');b.className='cat'+(n===t&&!sv?' on':'');const cnt=CMD.filter(x=>x.cat===n).length;b.textContent=n+(cnt?` (${cnt})`:n==='아이템'?` (${LOOT.length})`:'');b.onclick=()=>{$('asearch').value='';showTab(n)};cc.appendChild(b)});
+ const cc=$('acats');cc.innerHTML='';CATS.forEach(n=>{const b=document.createElement('button');b.className='cat'+(n===t&&!sv?' on':'');const cnt=CMD.filter(x=>x.cat===n).length;b.textContent=n+(cnt?` (${cnt})`:n==='아이템'?` (${LOOT.length})`:'');b.onclick=()=>{auditAdmin('ADMIN_CATEGORY_SELECTED','카테고리: '+n);$('asearch').value='';showTab(n)};cc.appendChild(b)});
  const H=x=>{const h=document.createElement('div');h.style.cssText='font-weight:700;margin:12px 0 4px';h.textContent=x;el.appendChild(h)},N=x=>{const d=document.createElement('div');d.style.cssText='font-size:13px;opacity:.8;margin:4px 0';d.textContent=x;el.appendChild(d)};
  if(t==='login')t='능력';
  const grid=list=>{const g=document.createElement('div');g.className='cgrid';el.appendChild(g);const bs=[];const lab=x=>{const on=x.get?!!x.get():false;return (x.radio?(on?'▶ ':''):(x.get?(on?'✅ ':'⬜ '):''))+(sv?x.cat+' · ':'')+x.name};
-  list.forEach(x=>{const b=mkB(g,lab(x),()=>{try{x.fn()}catch(e){toast('⚠ '+e.message)}bs.forEach(([bb,xx])=>bb.textContent=lab(xx));if(!x.get)toast('🛠 '+x.name)});b.className='b cmd';bs.push([b,x])});if(!list.length)N('찾는 기능이 없어요.')};
+  list.forEach(x=>{const b=mkB(g,lab(x),()=>{auditAdmin('ADMIN_ACTION_ATTEMPT',x.cat+' / '+x.name);try{x.fn();auditAdmin('ADMIN_ACTION_SUCCESS',x.cat+' / '+x.name)}catch(e){auditAdmin('ADMIN_ACTION_ERROR',x.cat+' / '+x.name+' | '+(e&&e.stack||e));toast('⚠ '+e.message)}bs.forEach(([bb,xx])=>bb.textContent=lab(xx));if(!x.get)toast('🛠 '+x.name)});b.className='b cmd';bs.push([b,x])});if(!list.length)N('찾는 기능이 없어요.')};
  if(sv){grid(CMD.filter(x=>(x.cat+' '+x.name).includes(sv)));return}
  if(t==='아이템'){const q=document.createElement('input');q.className='in';q.placeholder='아이템 검색 (예: 드론, 금, 전설, 모나리자)';el.appendChild(q);let r=document.createElement('div');el.appendChild(r);
-  mkB(r,'전부 1개씩 (200종)',()=>{LOOT.forEach((_,i)=>lootInv[i]++);ui();toast('200종 소환!')});mkB(r,'10만원 이상 10개씩',()=>{LOOT.forEach((it,i)=>{if(it[1]>=1e5)lootInv[i]+=10});ui();toast('고가 물건 소환!')});mkB(r,'물건 전부 비우기',()=>{lootInv.fill(0);ui()});
+  mkB(r,'전부 1개씩 (200종)',()=>{auditAdmin('ADMIN_ITEM_ACTION','전리품 전체 1개씩 지급');LOOT.forEach((_,i)=>lootInv[i]++);ui();toast('200종 소환!')});mkB(r,'10만원 이상 10개씩',()=>{auditAdmin('ADMIN_ITEM_ACTION','고가 전리품 10개씩 지급');LOOT.forEach((it,i)=>{if(it[1]>=1e5)lootInv[i]+=10});ui();toast('고가 물건 소환!')});mkB(r,'물건 전부 비우기',()=>{auditAdmin('ADMIN_ITEM_ACTION','보유 전리품 전체 삭제');lootInv.fill(0);ui()});
   const L=document.createElement('div');L.style.cssText='margin-top:8px';el.appendChild(L);
   const draw=()=>{L.innerHTML='';let c=0;LOOT.forEach((it,i)=>{if(c>=80||!it[0].includes(q.value.trim()))return;c++;const r2=document.createElement('div');r2.style.margin='4px 0';r2.appendChild(document.createTextNode(it[0]+' ('+fm(it[1])+') '));
-   [1,10,100].forEach(n=>mkB(r2,'+'+n,()=>{lootInv[i]+=n;ui();toast(it[0]+' ×'+n+' 소환!')}));L.appendChild(r2)})};q.oninput=draw;draw();return}
- if(t==='사람'){if(!mp){N('혼자 하기 중이라 다른 사람이 없어요.');return}const ids=Object.keys(mp.peers);if(!srvAdmin)N('※ 강퇴·소환·돈 지급은 방을 만든 사람 + 새 server.js가 필요해요. 지금은 이동과 기절만 쓸 수 있어요.');if(!ids.length){N('지금 다른 사람이 없어요.');return}
-  ids.forEach(id=>{const o=mp.peers[id],r=document.createElement('div');r.style.margin='8px 0';el.appendChild(r);const nm=document.createElement('b');nm.textContent=o.n+(o.t&&o.t.m!==undefined?' · '+fm(o.t.m):'')+' ';r.appendChild(nm);
-   mkB(r,'그곳으로',()=>tpSafe(o.g.position.x+1.2,o.g.position.y+.05,o.g.position.z,o.n+' 님에게 이동했어요'));mkB(r,srvAdmin?'기절 10초':'기절 6초',()=>send(srvAdmin?{t:'adm',a:'stun',to:id,ms:10000}:{t:'hit',to:id,ms:6000}));
-   if(srvAdmin){mkB(r,'내게 소환',()=>send({t:'adm',a:'tp',to:id,x:P.x,y:P.y,z:P.z}));mkB(r,'돈 +100,000',()=>send({t:'adm',a:'give',to:id,amt:100000}));mkB(r,'강퇴',()=>{if(confirm(o.n+' 님을 강퇴할까요?')){send({t:'adm',a:'kick',to:id});setTimeout(()=>showTab('사람'),400)}})}});return}
+   [1,10,100].forEach(n=>mkB(r2,'+'+n,()=>{auditAdmin('ADMIN_ITEM_ACTION',it[0]+' '+n+'개 지급');lootInv[i]+=n;ui();toast(it[0]+' ×'+n+' 소환!')}));L.appendChild(r2)})};q.oninput=draw;draw();return}
+ if(t==='사람'){
+  if(!mp){N('혼자 하기 중이라 다른 사람이 없어요.');return}
+  const ids=Object.keys(mp.peers);
+  H('🎯 대상 플레이어 선택');
+  N('아래 목록에서 대상을 고른 다음, 선택한 사람에게 관리자 명령을 실행하세요.');
+  if(!ids.length){N('현재 접속 중인 다른 플레이어가 없어요.');return}
+  const wrap=document.createElement('div');wrap.className='admin-target-box';el.appendChild(wrap);
+  const sel=document.createElement('select');sel.className='in admin-target-select';sel.id='adminTargetSelect';
+  ids.forEach(id=>{const o=mp.peers[id],op=document.createElement('option');op.value=id;op.textContent=o.n+' · '+id.slice(0,8);sel.appendChild(op)});
+  wrap.appendChild(sel);
+  const info=document.createElement('div');info.className='admin-target-info';wrap.appendChild(info);
+  const actions=document.createElement('div');actions.className='admin-target-actions';wrap.appendChild(actions);
+  const selected=()=>{const id=sel.value;return {id,o:mp.peers[id]}};
+  const refresh=()=>{const {id,o}=selected();info.textContent=o?('선택됨: '+o.n+' | 플레이어 ID: '+id+(o.t&&o.t.m!==undefined?' | 보유금: '+fm(o.t.m):'')):'선택한 플레이어가 나갔습니다.';actions.innerHTML='';if(!o)return;
+   const act=(label,fn)=>mkB(actions,label,()=>{const cur=selected();if(!cur.o){toast('대상 플레이어가 접속 중이 아닙니다.');refresh();return}fn(cur.id,cur.o)});
+   act('그 사람 위치로 이동',(id,p)=>{auditAdmin('ADMIN_PLAYER_ACTION',p.n+' 위치로 이동');tpSafe(p.g.position.x+1.2,p.g.position.y+.05,p.g.position.z,p.n+' 님에게 이동했어요')});
+   act(srvAdmin?'기절 10초':'기절 6초',(id,p)=>{auditAdmin('ADMIN_PLAYER_ACTION',p.n+' 기절 요청');send(srvAdmin?{t:'adm',a:'stun',to:id,ms:10000}:{t:'hit',to:id,ms:6000})});
+   if(srvAdmin){
+    act('내 위치로 소환',(id,p)=>{auditAdmin('ADMIN_PLAYER_ACTION',p.n+' 내 위치로 소환');send({t:'adm',a:'tp',to:id,x:P.x,y:P.y,z:P.z})});
+    act('돈 +100,000',(id,p)=>{auditAdmin('ADMIN_PLAYER_ACTION',p.n+'에게 100,000원 지급 요청');send({t:'adm',a:'give',to:id,amt:100000})});
+    act('강퇴',(id,p)=>{if(confirm(p.n+' 님을 강퇴할까요?')){auditAdmin('ADMIN_PLAYER_ACTION',p.n+' 강퇴 요청');send({t:'adm',a:'kick',to:id});setTimeout(()=>showTab('사람'),400)}else auditAdmin('ADMIN_PLAYER_ACTION_CANCELLED',p.n+' 강퇴 취소')});
+   }else N('※ 현재 서버 권한으로는 기절만 실행할 수 있어요. 방장 권한과 서버 측 관리자 명령 지원이 있으면 소환·돈 지급·강퇴도 사용할 수 있어요.');
+  };
+  sel.onchange=()=>{const {id,o}=selected();auditAdmin('ADMIN_TARGET_SELECTED',(o?.n||'알 수 없음')+' / '+id);refresh()};refresh();
+  H('현재 접속자');ids.forEach(id=>{const o=mp.peers[id],line=document.createElement('div');line.className='admin-player-row';line.textContent=o.n+' · '+id;line.onclick=()=>{sel.value=id;sel.dispatchEvent(new Event('change'))};el.appendChild(line)});
+  return;
+ }
  grid(CMD.filter(x=>x.cat===t))}
 function spawnSewerRats(){
  if(sewerTrapTriggered)return;sewerTrapTriggered=true;
