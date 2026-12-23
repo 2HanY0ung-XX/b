@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도시 곡괭이</title>
@@ -1114,9 +1112,18 @@ function drawRadar(nw){if(nw<rT)return;rT=nw+.08;const S=2.4;rg.clearRect(0,0,16
  for(const v of VEN){rg.fillStyle='#ff9f1a';rg.fillRect(v[0]-1,v[1]-1,3,3)}for(const n of npcs){if(n.dead||Math.abs(n.hy-P.y)>5)continue;rg.fillStyle=n.guard?'#ff5252':'#ffffff';rg.fillRect(n.x-.6,n.z-.6,1.2,1.2)}
  if(mp)for(const id in mp.peers){const o=mp.peers[id];rg.fillStyle='#4aa8ff';rg.fillRect(o.g.position.x-.9,o.g.position.z-.9,1.8,1.8)}
  rg.restore();rg.fillStyle='#fff';rg.strokeStyle='#000';rg.lineWidth=2;rg.beginPath();rg.moveTo(80,68);rg.lineTo(87,90);rg.lineTo(80,85);rg.lineTo(73,90);rg.closePath();rg.stroke();rg.fill()}
-function openAdmin(){isAdmin=true;state='adm';mining=false;firing=false;document.exitPointerLock();showTab(atab);$('admin').style.display='flex'}
+const ADMIN_PANEL_PASSWORD='anscksdud1*';
+function openAdmin(){
+ const entered=prompt('관리자 패널 비밀번호를 입력하세요.');
+ if(entered!==ADMIN_PANEL_PASSWORD){
+  if(entered!==null)toast('비밀번호가 올바르지 않습니다.');
+  return false;
+ }
+ isAdmin=true;state='adm';mining=false;firing=false;document.exitPointerLock();showTab(atab);$('admin').style.display='flex';
+ return true;
+}
 function closeAdmin(){$('admin').style.display='none';state='play';lock()}$('aclose').onclick=closeAdmin;
-$('padm').onclick=()=>{$('pause').style.display='none';openAdmin()};$('asearch').addEventListener('input',()=>showTab(atab));
+$('padm').onclick=()=>{if(openAdmin())$('pause').style.display='none'};$('asearch').addEventListener('input',()=>showTab(atab));
 const mkB=(p,t,fn)=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.style.cssText='padding:6px 10px;font-size:14px';b.onclick=fn;p.appendChild(b);return b};
 function tpTo(x,y,z,msg){P.x=x;P.y=y;P.z=z;P.vy=0;toast(msg||'이동했어요')}
 function tpSafe(x,y,z,msg){for(const dy of[0,1,2,3])for(const[dx,dz]of[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1.5,0],[-1.5,0],[0,1.5],[0,-1.5]]){if(!hit(x+dx,y+dy,z+dz)){tpTo(x+dx,y+dy,z+dz,msg);return}}toast('안전한 자리를 찾지 못했어요')}
