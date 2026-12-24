@@ -2,6 +2,7 @@
 
 
 
+
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도시 곡괭이</title>
@@ -901,19 +902,62 @@ function genCity(R){
  for(const n of npcs){const x=Math.floor(n.hx),z=Math.floor(n.hz),y=Math.floor(n.hy+.01);if(has(x,y,z)||!has(x,y-1,z)){n.dead=true;n.rev=1e12;n.g.visible=false}}
 }
 // ================= 손에 든 물건: 분해도 · 먹기 애니메이션 =================
-// ---- 외부 에셋 로더 (assets/sfx/*.wav, assets/vfx/*.png) ----
+// ---- 외부 에셋 로더 (SFX는 MP3, VFX는 런타임 생성 텍스처 사용) ----
 const SFXLIST=['block_break','bolt_snip','casing_drop','coin','dry_fire','eat_bite','explosion','footstep_a','footstep_b','hit','levelup','mine_tick','npc_hurt','pickup','pump_shot','reload_click','shot_ak','shot_cann','shot_gun','shot_rev','shot_rifle','shot_shot','shot_sling','shot_smg','shot_snip','shot_taser','shot_wand','shot_xbow','stun','ui_click'];
-const SFXN={tick:'mine_tick',brk:'block_break',coin:'coin',stun:'stun',hit:'hit',eat:'eat_bite',up:'levelup'},SFXB={};let sfxState=0;
-function loadSfx(){if(sfxState||!AC)return;sfxState=1;SFXLIST.forEach(n=>{try{fetch('assets/sfx/'+n+'.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>AC.decodeAudioData(b,buf=>{SFXB[n]=buf},()=>{})).catch(()=>{})}catch(e){}})}
-function playFile(k,vol,rate){const b=SFXB[SFXN[k]||k];if(!b||!AC||VOL<=.001)return false;try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=(rate||1)*(.96+Math.random()*.08);g.gain.value=VOL*(vol||1);s.connect(g);g.connect(AC.destination);s.start();return true}catch(e){return false}}
+const SFXN={tick:'mine_tick',brk:'block_break',coin:'coin',stun:'stun',hit:'hit',eat:'eat_bite',up:'levelup'},SFXB={};
+let sfxState=0;
+async function loadSfx(){
+ if(sfxState||!AC)return;
+ sfxState=1;
+ await Promise.all(SFXLIST.map(async n=>{
+  try{
+   const r=await fetch('assets/sfx/'+n+'.mp3');
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const data=await r.arrayBuffer();
+   const decoded=await AC.decodeAudioData(data);
+   SFXB[n]=decoded;
+  }catch(e){console.warn('[SFX] 로드 실패:',n,e.message||e)}
+ }));
+}
+function playFile(k,vol,rate){
+ const b=SFXB[SFXN[k]||k];
+ if(!b||!AC||VOL<=.001)return false;
+ try{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=(rate||1)*(.96+Math.random()*.08);g.gain.value=VOL*(vol||1);s.connect(g);g.connect(AC.destination);s.start();return true}catch(e){return false}
+}
+// ZIP에 VFX PNG 파일이 없으므로 Canvas로 기본 효과 텍스처를 생성한다.
 const VT={},VA=[],VADD={muzzle_flash:1,spark:1,hit_spark:1,coin_glint:1,energy_glow:1,lightning_arc:1,explosion_sheet:1,shockwave_ring:1};
-function vtex(n){return VT[n]||(VT[n]=new THREE.TextureLoader().load('assets/vfx/'+n+'.png'))}
-function vfx(n,x,y,z,sz,life,tint,o){o=o||{};let tex=vtex(n);if(n==='explosion_sheet'){tex=new THREE.TextureLoader().load('assets/vfx/explosion_sheet.png');tex.repeat.set(.25,.25)}
- const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:VADD[n]?THREE.AdditiveBlending:THREE.NormalBlending,opacity:1});if(tint!=null)m.color.set(tint);
- const s=new THREE.Sprite(m);s.position.set(x,y,z);s.scale.setScalar(sz);scene.add(s);VA.push({s,m,t0:now(),life,sz,n,rise:o.rise||0,tex});if(VA.length>60){const e=VA.shift();scene.remove(e.s);e.m.dispose()}}
-function vfxTick(nw){for(let i=VA.length-1;i>=0;i--){const e=VA[i],f=(nw-e.t0)/e.life;if(f>=1){scene.remove(e.s);e.m.dispose();if(e.n==='explosion_sheet')e.tex.dispose();VA.splice(i,1);continue}
-  const soft=e.n==='smoke_puff'||e.n==='dust_puff';e.s.scale.setScalar(e.sz*(soft?1+f*1.1:e.n==='shockwave_ring'?.3+f*2.2:e.n==='explosion_sheet'?.7+f*.5:1+f*.25));e.m.opacity=Math.max(0,1-f*f);e.s.position.y+=e.rise*.016;
-  if(e.n==='explosion_sheet'){const fr=Math.min(15,Math.floor(f*16));e.tex.offset.set((fr%4)*.25,(3-Math.floor(fr/4))*.25)}}}
+function makeVfxTexture(n){
+ const c=document.createElement('canvas');c.width=128;c.height=128;
+ const x=c.getContext('2d');
+ const g=x.createRadialGradient(64,64,2,64,64,62);
+ g.addColorStop(0,'rgba(255,255,255,1)');
+ g.addColorStop(.18,n.includes('explosion')?'rgba(255,210,100,.95)':'rgba(180,235,255,.9)');
+ g.addColorStop(.48,n.includes('explosion')?'rgba(255,100,25,.65)':'rgba(70,160,255,.45)');
+ g.addColorStop(1,'rgba(20,50,100,0)');
+ x.fillStyle=g;x.fillRect(0,0,128,128);
+ if(n==='shockwave_ring'){
+  x.clearRect(0,0,128,128);x.beginPath();x.arc(64,64,48,0,Math.PI*2);x.strokeStyle='rgba(180,230,255,.95)';x.lineWidth=8;x.stroke();
+ }
+ const t=new THREE.CanvasTexture(c);t.needsUpdate=true;return t;
+}
+function vtex(n){if(!VT[n])VT[n]=makeVfxTexture(n);return VT[n]}
+function vfx(n,x,y,z,sz,life,tint,o){
+ o=o||{};const tex=vtex(n);
+ const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:VADD[n]?THREE.AdditiveBlending:THREE.NormalBlending,opacity:1});
+ if(tint!=null)m.color.set(tint);
+ const s=new THREE.Sprite(m);s.position.set(x,y,z);s.scale.setScalar(sz);scene.add(s);
+ VA.push({s,m,t0:now(),life,sz,n,rise:o.rise||0,tex});
+ if(VA.length>60){const e=VA.shift();scene.remove(e.s);e.m.dispose()}
+}
+function vfxTick(nw){
+ for(let i=VA.length-1;i>=0;i--){
+  const e=VA[i],f=(nw-e.t0)/e.life;
+  if(f>=1){scene.remove(e.s);e.m.dispose();VA.splice(i,1);continue}
+  const soft=e.n==='smoke_puff'||e.n==='dust_puff';
+  e.s.scale.setScalar(e.sz*(soft?1+f*1.1:e.n==='shockwave_ring'?.3+f*2.2:1+f*.25));
+  e.m.opacity=Math.max(0,1-f*f);e.s.position.y+=e.rise*.016;
+ }
+}
 const fmodels={},FING={};let insp=null,eatA=null;
 const ingr=i=>FING[i]||(FING[i]=partNames(FOODB[i]()));
 function startInsp(){if(state!=='play')return;let m=null,name='',list=[];
